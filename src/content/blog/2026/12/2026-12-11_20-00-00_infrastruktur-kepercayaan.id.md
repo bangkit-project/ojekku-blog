@@ -7,6 +7,8 @@ draft: false
 authorId: "andri.ys.st@gmail.com"
 tags: ["visi", "ojekku", "ekonomi lokal"]
 coverImage: "/assets/blog/infrastruktur-kepercayaan-hero.png"
+telegramUrl: "https://t.me/ojekku_channel/35"
+telegramMessageIds: [35]
 ---
 
 Ojekku berawal dari pertanyaan sederhana: mengapa teknologi terus maju, tetapi transaksi sehari-hari masih sering bergantung pada ingatan, percakapan yang hilang, atau kepercayaan yang sulit dibuktikan ketika terjadi masalah?
