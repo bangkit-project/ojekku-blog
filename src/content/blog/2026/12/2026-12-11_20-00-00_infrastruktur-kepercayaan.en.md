@@ -4,8 +4,9 @@ title: "Building Trust Infrastructure for Indonesia’s Local Economy"
 description: "Ojekku aims to help local transactions be recorded and followed through, strengthening trust between people."
 publishDate: "2026-12-11T20:00:00"
 draft: false
-authorId: ojekku
+authorId: "andri.ys.st@gmail.com"
 tags: ["vision", "ojekku", "local economy"]
+coverImage: "/assets/blog/infrastruktur-kepercayaan-hero.png"
 ---
 
 Ojekku began with a simple question: why does technology keep advancing while everyday transactions still depend so often on memory, lost conversations, or trust that is hard to prove when something goes wrong?

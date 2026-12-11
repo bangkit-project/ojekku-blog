@@ -4,8 +4,9 @@ title: "Membangun Infrastruktur Kepercayaan untuk Ekonomi Lokal"
 description: "Ojekku ingin membantu transaksi lokal tercatat dan dituntaskan dengan baik, dengan memperkuat kepercayaan antar manusia."
 publishDate: "2026-12-11T20:00:00"
 draft: false
-authorId: ojekku
+authorId: "andri.ys.st@gmail.com"
 tags: ["visi", "ojekku", "ekonomi lokal"]
+coverImage: "/assets/blog/infrastruktur-kepercayaan-hero.png"
 ---
 
 Ojekku berawal dari pertanyaan sederhana: mengapa teknologi terus maju, tetapi transaksi sehari-hari masih sering bergantung pada ingatan, percakapan yang hilang, atau kepercayaan yang sulit dibuktikan ketika terjadi masalah?
