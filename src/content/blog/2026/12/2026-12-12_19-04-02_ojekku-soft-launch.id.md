@@ -3,7 +3,7 @@ id: "40239c39-4291-4b53-b2ad-a62b540c3103"
 title: "Ojekku Soft Launch"
 description: "Ojekku memasuki tahap soft launch—sebuah awal untuk belajar dari penggunaan nyata dan memperbaiki layanan bersama pengguna."
 coverImage: "/assets/blog/ojekku-soft-launch-hero.webp"
-publishDate: "2026-12-14T05:32:10+07:00"
+publishDate: "2026-12-14T12:00:00+07:00"
 draft: false
 authorId: "andri.ys.st@gmail.com"
 tags: ["ojekku", "soft launch", "cerita pendiri"]
