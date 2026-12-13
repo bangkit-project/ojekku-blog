@@ -2,8 +2,9 @@
 id: "40239c39-4291-4b53-b2ad-a62b540c3103"
 title: "Ojekku Soft Launch"
 description: "Ojekku enters its soft-launch phase—a beginning shaped by learning from real use and improving the service with its users."
-publishDate: "2026-12-12T19:04:02+07:00"
-draft: true
+coverImage: "/assets/blog/ojekku-soft-launch-hero.webp"
+publishDate: "2026-12-14T05:32:10+07:00"
+draft: false
 authorId: "andri.ys.st@gmail.com"
 tags: ["ojekku", "soft launch", "founder's story"]
 ---
