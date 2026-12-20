@@ -8,12 +8,13 @@ draft: false
 authorId: andri.ys.st@gmail.com
 # Optional fields:
 tags: []
-coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.svg"
+coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.png"
 # updatedDate: ""
 # telegramUrl: ""          # set by pnpm tg-sync
 # telegramMessageIds: []   # set by pnpm tg-sync
-telegramUrl: "https://t.me/ojekku_channel/33"
-telegramMessageIds: [33]
+telegramCaption: "Kenapa membangun Ojekku ketika sudah ada banyak aplikasi transportasi? Kami ingin mencari cara yang berbeda: platform yang juga memperhatikan posisi dan pengalaman pengemudi."
+telegramUrl: "https://t.me/ojekku_channel/38"
+telegramMessageIds: [38]
 ---
 ## Aplikasi ojol lagi?
 

@@ -49,7 +49,7 @@ pnpm tg-sync kenapa-ojekku-dimulai-di-salatiga --locale en
 
 Tanpa slug, script memposting **semua** artikel non-draft locale `id` (urut `publishDate` naik).
 
-Script menulis `telegramUrl` dan `telegramMessageIds` ke frontmatter artikel. **Re-run** memperbarui pesan channel yang sudah ada (bukan post baru). Setiap artikel = **satu pesan teks** di channel; link blog ada di **baris pertama** sebagai anchor HTML. `coverImage` hanya untuk tampilan blog/OG, **tidak** dikirim ke Telegram. Body yang melebihi 4096 karakter dipotong dengan peringatan.
+Script menulis `telegramUrl` dan `telegramMessageIds` ke frontmatter artikel. **Re-run** memperbarui pesan channel yang sudah ada (bukan post baru). Jika ada `coverImage`, artikel dikirim sebagai foto dengan judul, ringkasan, dan link blog. `telegramCaption` di frontmatter dapat menentukan ringkasan khusus; jika tidak ada, script memakai `description` atau paragraf pertama. Cover lokal dikonversi ke JPEG, termasuk SVG. Tanpa cover, artikel dikirim sebagai teks. Pesan foto yang sudah ada diperbarui tanpa membuat pesan baru; pesan teks lama harus diganti secara manual. Gunakan `--dry-run` untuk memeriksa isi sebelum mengirim.
 
 **Engagement di blog:** read-only — komentar dan reaksi disinkronkan dari Telegram via blog-api (`GET .../telegram/messages/{id}/comments`). Halaman artikel memakai `telegramMessageIds[0]` dari frontmatter. CTA "Komentar di Telegram" mengarah ke channel; interaksi di channel + discussion group.
 

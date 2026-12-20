@@ -2,13 +2,14 @@
 id: "40239c39-4291-4b53-b2ad-a62b540c3103"
 title: "Ojekku Soft Launch"
 description: "Ojekku memasuki tahap soft launch—sebuah awal untuk belajar dari penggunaan nyata dan memperbaiki layanan bersama pengguna."
-coverImage: "/assets/blog/ojekku-soft-launch-hero.webp"
+coverImage: "/assets/blog/ojekku-soft-launch-hero.jpg"
 publishDate: "2026-12-14T12:00:00+07:00"
 draft: false
 authorId: "andri.ys.st@gmail.com"
 tags: ["ojekku", "soft launch", "cerita pendiri"]
-telegramUrl: "https://t.me/ojekku_channel/36"
-telegramMessageIds: [36]
+telegramCaption: "Ojekku telah memasuki tahap soft launch. Ini adalah awal untuk belajar dari penggunaan nyata, mendengarkan masukan, dan memperbaiki layanan bersama pengguna."
+telegramUrl: "https://t.me/ojekku_channel/41"
+telegramMessageIds: [41]
 ---
 
 Hari ini Ojekku resmi memasuki tahap soft launch.

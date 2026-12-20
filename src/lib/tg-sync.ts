@@ -2,6 +2,7 @@ export type BlogLocale = "en" | "id";
 
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
+import sharp from "sharp";
 import { parseFilename } from "../content/blog-utils";
 
 export const TELEGRAM_MAX_MESSAGE_LENGTH = 4096;
@@ -13,6 +14,7 @@ const TELEGRAM_PHOTO_EXTENSIONS = [
   ".png",
   ".webp",
   ".gif",
+  ".svg",
 ] as const;
 
 export function isTelegramPhotoCover(coverImage?: string): boolean {
@@ -72,6 +74,9 @@ export function getTelegramCoverStatus(
   }
 
   if (isRemoteCoverImage(coverImage)) {
+    if (coverImage.toLowerCase().split("?")[0].endsWith(".svg")) {
+      throw new Error("Remote SVG covers are not supported; use a local cover or a raster URL.");
+    }
     return { kind: "send-remote", url: coverImage };
   }
 
@@ -85,13 +90,16 @@ export type TelegramCoverPayload =
   | { kind: "local"; path: string }
   | { kind: "remote"; url: string };
 
-export function buildPhotoCaption(title: string): string {
-  const caption = `<b>${escapeHtml(title)}</b>`;
-  if (caption.length <= TELEGRAM_MAX_CAPTION_LENGTH) {
-    return caption;
-  }
-
-  return caption.slice(0, TELEGRAM_MAX_CAPTION_LENGTH);
+export function buildPhotoCaption(title: string, summary = "", postUrl = ""): string {
+  const heading = `<b>${escapeHtml(title)}</b>`;
+  const link = postUrl ? `\n\nBaca selengkapnya: ${escapeHtml(postUrl)}` : "";
+  const available = TELEGRAM_MAX_CAPTION_LENGTH - heading.length - link.length - 2;
+  if (available < 0) throw new Error("Title and link exceed Telegram's caption limit.");
+  const clean = summary.trim();
+  let short = clean;
+  while (short && escapeHtml(short).length > available) short = short.slice(0, -1);
+  if (short.length < clean.length && short.length > 0) short = short.slice(0, -1) + "…";
+  return `${heading}${short ? `\n\n${escapeHtml(short)}` : ""}${link}`;
 }
 
 export function escapeHtml(text: string): string {
@@ -268,6 +276,7 @@ export function buildTelegramDeepLink(
 export type PostFrontmatter = {
   title: string;
   description?: string;
+  telegramCaption?: string;
   draft: boolean;
   publishDate: Date;
   coverImage?: string;
@@ -287,6 +296,7 @@ export function parsePostFrontmatter(content: string): PostFrontmatter {
   const frontmatter = match[1];
   const title = readFrontmatterField(frontmatter, "title");
   const description = readFrontmatterField(frontmatter, "description");
+  const telegramCaption = readFrontmatterField(frontmatter, "telegramCaption");
   const draftRaw = readFrontmatterField(frontmatter, "draft");
   const publishDateRaw = readFrontmatterField(frontmatter, "publishDate");
   const coverImage = readFrontmatterField(frontmatter, "coverImage");
@@ -303,6 +313,7 @@ export function parsePostFrontmatter(content: string): PostFrontmatter {
   return {
     title,
     description,
+    telegramCaption,
     draft: draftRaw?.toLowerCase() === "true",
     publishDate,
     coverImage,
@@ -522,9 +533,9 @@ export async function editTelegramPhoto(
     media: JSON.stringify({
       type: "photo",
       media: photoUrl,
+      caption,
+      parse_mode: "HTML",
     }),
-    caption,
-    parse_mode: "HTML",
   });
 
   return {
@@ -540,7 +551,7 @@ export async function sendTelegramPhotoFile(
   filePath: string,
   caption: string,
 ): Promise<TelegramSendResult> {
-  const buffer = await readFile(filePath);
+  const buffer = await sharp(await readFile(filePath)).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
   const result = await callTelegramApiMultipart(
     token,
     "sendPhoto",
@@ -549,7 +560,7 @@ export async function sendTelegramPhotoFile(
       caption,
       parse_mode: "HTML",
     },
-    [{ field: "photo", buffer, filename: basename(filePath) }],
+    [{ field: "photo", buffer, filename: `${basename(filePath)}.jpg` }],
   );
 
   return {
@@ -566,7 +577,7 @@ export async function editTelegramPhotoFile(
   filePath: string,
   caption: string,
 ): Promise<TelegramSendResult> {
-  const buffer = await readFile(filePath);
+  const buffer = await sharp(await readFile(filePath)).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
   const result = await callTelegramApiMultipart(
     token,
     "editMessageMedia",
@@ -576,11 +587,11 @@ export async function editTelegramPhotoFile(
       media: JSON.stringify({
         type: "photo",
         media: "attach://photo",
+        caption,
+        parse_mode: "HTML",
       }),
-      caption,
-      parse_mode: "HTML",
     },
-    [{ field: "photo", buffer, filename: basename(filePath) }],
+    [{ field: "photo", buffer, filename: `${basename(filePath)}.jpg` }],
   );
 
   return {
@@ -859,7 +870,7 @@ export async function syncPostToTelegram(options: {
     };
   }
 
-  if (truncated) {
+  if (truncated && !frontmatter.coverImage) {
     console.warn(
       `Telegram post truncated for "${options.slug}" (${options.locale}): body exceeds ${TELEGRAM_MAX_MESSAGE_LENGTH} characters.`,
     );
@@ -877,14 +888,31 @@ export async function syncPostToTelegram(options: {
   }
 
   const previousMessageIds = telegramFields.telegramMessageIds;
-  const messageIds = await syncTelegramPost(
-    token,
-    options.channelId.trim(),
-    {
+  const coverStatus = getTelegramCoverStatus(frontmatter.coverImage);
+  let messageIds: number[];
+  if (coverStatus.kind === "send-local" || coverStatus.kind === "send-remote") {
+    const fallback = bodyMarkdown.split(/\n\s*\n/).find((part) => !part.startsWith("#")) ?? "";
+    const caption = buildPhotoCaption(frontmatter.title, frontmatter.telegramCaption || frontmatter.description || fallback, postUrl);
+    const existingId = previousMessageIds.at(-1);
+    const result = existingId
+      ? coverStatus.kind === "send-local"
+        ? await editTelegramPhotoFile(token, channelId, existingId, coverStatus.path, caption)
+        : await editTelegramPhoto(token, channelId, existingId, coverStatus.url, caption)
+      : coverStatus.kind === "send-local"
+        ? await sendTelegramPhotoFile(token, channelId, coverStatus.path, caption)
+        : await sendTelegramPhoto(token, channelId, coverStatus.url, caption);
+    if (!result.ok && !(existingId && isUnchangedTelegramMessageError(result.description))) {
+      throw new Error(result.description ?? "Telegram photo sync failed; no replacement was posted.");
+    }
+    const id = result.messageId ?? existingId;
+    if (!id) throw new Error("Telegram did not return a message ID.");
+    messageIds = [id];
+  } else {
+    messageIds = await syncTelegramPost(token, options.channelId.trim(), {
       textChunks: chunks,
       existingMessageIds: previousMessageIds,
-    },
-  );
+    });
+  }
 
   const telegramUrl = buildTelegramDeepLink(options.channelId.trim(), messageIds[0]);
   const updatedContent = upsertFrontmatterFields(content, {
@@ -902,8 +930,8 @@ export async function syncPostToTelegram(options: {
     action:
       previousMessageIds.length > 0 && messageUnchanged ? "updated" : "posted",
     chunkCount: chunks.length,
-    coverStatus: { kind: "none" },
-    truncated,
+    coverStatus,
+    truncated: coverStatus.kind === "none" ? truncated : false,
   };
 }
 
