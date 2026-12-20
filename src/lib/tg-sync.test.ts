@@ -1,9 +1,11 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildPostUrl,
+  buildPhotoCaption,
+  syncPostToTelegram,
   buildTelegramChunks,
   buildTelegramDeepLink,
   escapeHtml,
@@ -29,10 +31,10 @@ describe("escapeHtml", () => {
 });
 
 describe("isTelegramPhotoCover", () => {
-  it("accepts raster extensions only", () => {
+  it("accepts supported cover formats", () => {
     expect(isTelegramPhotoCover("/assets/blog/cover.png")).toBe(true);
     expect(isTelegramPhotoCover("/assets/blog/cover.JPG")).toBe(true);
-    expect(isTelegramPhotoCover("/assets/blog/salatiga-cover.svg")).toBe(false);
+    expect(isTelegramPhotoCover("/assets/blog/salatiga-cover.svg")).toBe(true);
     expect(isTelegramPhotoCover(undefined)).toBe(false);
   });
 });
@@ -91,8 +93,8 @@ describe("getTelegramCoverStatus", () => {
     expect(
       getTelegramCoverStatus("/assets/blog/salatiga-cover.svg"),
     ).toEqual({
-      kind: "skip-svg",
-      coverImage: "/assets/blog/salatiga-cover.svg",
+      kind: "send-local",
+      path: join(process.cwd(), "public", "assets/blog/salatiga-cover.svg"),
     });
     expect(getTelegramCoverStatus(undefined)).toEqual({ kind: "none" });
   });
@@ -439,5 +441,49 @@ Body`;
       telegramUrl: "https://t.me/ojekku_channel/42",
       telegramMessageIds: [42, 43],
     });
+  });
+});
+
+
+describe("buildPhotoCaption", () => {
+  it("includes escaped title, summary and link", () => {
+    expect(buildPhotoCaption("Ayam & telur", "Mulai bersama", "https://example.com/post"))
+      .toBe("<b>Ayam &amp; telur</b>\n\nMulai bersama\n\nBaca selengkapnya: https://example.com/post");
+  });
+  it("retains the link when the summary is long", () => {
+    const result = buildPhotoCaption("Judul", "&".repeat(1500), "https://example.com/post");
+    expect(result.length).toBeLessThanOrEqual(1024);
+    expect(result).toContain("Baca selengkapnya: https://example.com/post");
+  });
+});
+
+
+describe("photo post sync", () => {
+  it("edits the existing photo and preserves the message ID", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ojekku-tg-"));
+    const postPath = join(dir, "post.md");
+    await writeFile(postPath, `---
+title: "Test"
+publishDate: "2026-12-20"
+coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.svg"
+telegramCaption: "Summary"
+telegramMessageIds: [42]
+---
+
+Body`);
+    const fetchMock = vi.fn().mockResolvedValue({ json: async () => ({ ok: true, result: { message_id: 42 } }) });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const result = await syncPostToTelegram({ postPath, slug: "test", locale: "id", siteUrl: "https://example.com", token: "test", channelId: "@channel", dryRun: false });
+      expect(result.action).toBe("updated");
+      expect(result.telegramUrl).toBe("https://t.me/channel/42");
+      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(String(fetchMock.mock.calls[0][0])).toContain("/editMessageMedia");
+      const form = fetchMock.mock.calls[0][1].body as FormData;
+      expect(JSON.parse(String(form.get("media"))).caption).toContain("Summary");
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

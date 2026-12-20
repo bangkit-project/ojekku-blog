@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import {
   buildPostUrl,
+  buildPhotoCaption,
+  getTelegramCoverStatus,
   buildTelegramChunks,
   buildTelegramDeepLink,
   extractPostBody,
@@ -35,8 +37,8 @@ Environment (.env in repo root):
   TELEGRAM_CHANNEL_ID         @ojekku_channel or numeric channel id (-100…)
   TELEGRAM_SITE_URL           Optional; default ${DEFAULT_SITE_URL}
 
-Posts the full article body to Telegram. Re-run edits existing channel
-messages and updates telegramUrl / telegramMessageIds in frontmatter.
+Posts the cover with a short caption and blog link when a cover exists.
+Re-run edits the existing photo and updates Telegram fields in frontmatter.
 
 Examples:
   pnpm tg-sync
@@ -149,14 +151,16 @@ async function printDryRunDetails(
     postUrl,
   );
 
-  console.log(
-    `=== ${slug} (1 message${truncated ? ", truncated" : ""}) ===`,
-  );
-  if (frontmatter.coverImage) {
-    console.log("Cover: not sent to Telegram (blog only)");
+  const cover = getTelegramCoverStatus(frontmatter.coverImage);
+  console.log(`=== ${slug} ===`);
+  if (cover.kind === "send-local" || cover.kind === "send-remote") {
+    const fallback = extractPostBody(content).split(/\n\s*\n/).find((part) => !part.startsWith("#")) ?? "";
+    console.log(`Cover: ${cover.kind === "send-local" ? cover.path : cover.url}`);
+    console.log(buildPhotoCaption(frontmatter.title, frontmatter.telegramCaption || frontmatter.description || fallback, postUrl));
+  } else {
+    console.log(`Text post${truncated ? " (truncated)" : ""}:`);
+    console.log(chunks[0]);
   }
-  console.log();
-  console.log(chunks[0]);
   console.log();
 
   const previewId = telegramFields.telegramMessageIds.at(-1) ?? 0;

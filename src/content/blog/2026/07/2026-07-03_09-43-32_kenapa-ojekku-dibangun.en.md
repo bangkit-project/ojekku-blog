@@ -8,7 +8,7 @@ draft: false
 authorId: ojekku
 # Optional fields:
 # tags: []
-coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.svg"
+coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.png"
 # updatedDate: ""
 # telegramUrl: ""          # set by pnpm tg-sync
 # telegramMessageIds: []   # set by pnpm tg-sync

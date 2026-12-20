@@ -1,0 +1,26 @@
+~version: "2.1"
+
+# Draft for https://blog.ojekku.com/id/blog/ojekku-soft-launch
+# Test in Telegram's Instant View editor before using for other posts.
+title: //article[@data-pagefind-body]//h1
+cover: //article[@data-pagefind-body]//div[contains(concat(' ', normalize-space(@class), ' '), ' article-cover ')]//img
+body: //article[@data-pagefind-body]
+
+@remove: $body/header
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' post-article-meta ')]
+@remove: $body/*[@data-post-engagement]
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' article-cover ')]
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' sr-only ')]
+@remove: $body/*[@data-pagefind-filter]
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' telegram-join-dialog-root ')]
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' comment-section ')]
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' post-nav ')]
+@remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' pagination-slot ')]
+@remove: $body/script
+
+# Turn the final Ojekku description after a divider into a native footer.
+# Match the text as well as the divider so article dividers remain untouched.
+$ojekku_footer: ($body//p[contains(translate(normalize-space(.), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "ojekku.com adalah")])[last()]
+@remove: $ojekku_footer/preceding-sibling::*[1][self::hr]
+@wrap_inner(<em>): $ojekku_footer
+<footer>: $ojekku_footer
