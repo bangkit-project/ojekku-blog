@@ -37,7 +37,7 @@ URL artikel: `/{locale}/blog/{slug}` (mis. `/id/blog/kenapa-ojekku-dimulai-di-sa
 
 ## Cross-post ke Telegram
 
-Setelah artikel **live** di Netlify, kirim **isi penuh** ke channel [@ojekku_channel](https://t.me/ojekku_channel):
+Setelah artikel **live** di Netlify, kirim ringkasan dan tautan Instant View ke channel [@ojekku_channel](https://t.me/ojekku_channel):
 
 ```bash
 # .env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID=@ojekku_channel
@@ -49,7 +49,7 @@ pnpm tg-sync kenapa-ojekku-dimulai-di-salatiga --locale en
 
 Tanpa slug, script memposting **semua** artikel non-draft locale `id` (urut `publishDate` naik).
 
-Script menulis `telegramUrl` dan `telegramMessageIds` ke frontmatter artikel. **Re-run** memperbarui pesan channel yang sudah ada (bukan post baru). Jika ada `coverImage`, artikel dikirim sebagai foto dengan judul, ringkasan, dan link blog. `telegramCaption` di frontmatter dapat menentukan ringkasan khusus; jika tidak ada, script memakai `description` atau paragraf pertama. Cover lokal dikonversi ke JPEG, termasuk SVG. Tanpa cover, artikel dikirim sebagai teks. Pesan foto yang sudah ada diperbarui tanpa membuat pesan baru; pesan teks lama harus diganti secara manual. Gunakan `--dry-run` untuk memeriksa isi sebelum mengirim.
+Script mengirim satu pesan teks dengan judul, ringkasan, tautan **Baca selengkapnya**, dan link preview besar menggunakan template Instant View Ojekku. `telegramCaption` menentukan ringkasan; jika tidak ada, script memakai `description` atau paragraf pertama. Set `TELEGRAM_INSTANT_VIEW_HASH` untuk memakai template lain. Script menulis `telegramUrl` dan `telegramMessageIds` ke frontmatter. **Re-run** memperbarui pesan teks yang sudah ada; jika pesan lama adalah foto atau tidak dapat diedit, script berhenti tanpa membuat pesan baru. Gunakan `--dry-run` sebelum mengirim.
 
 **Engagement di blog:** read-only — komentar dan reaksi disinkronkan dari Telegram via blog-api (`GET .../telegram/messages/{id}/comments`). Halaman artikel memakai `telegramMessageIds[0]` dari frontmatter. CTA "Komentar di Telegram" mengarah ke channel; interaksi di channel + discussion group.
 

@@ -13,8 +13,8 @@ coverImage: "/assets/blog/koperasi-dan-bisnis-sosial-cover.jpg"
 # telegramUrl: ""          # set by pnpm tg-sync
 # telegramMessageIds: []   # set by pnpm tg-sync
 telegramCaption: "Bagaimana jika pengembang, pengemudi, dan pelanggan ikut berpartisipasi dalam menjalankan platform? Gagasan koperasi dan bisnis sosial memberi arah bagi Ojekku."
-telegramUrl: "https://t.me/ojekku_channel/39"
-telegramMessageIds: [39]
+telegramUrl: "https://t.me/ojekku_channel/48"
+telegramMessageIds: [48]
 ---
 
 ## Koperasi

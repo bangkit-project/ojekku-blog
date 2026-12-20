@@ -8,8 +8,8 @@ authorId: "andri.ys.st@gmail.com"
 tags: ["visi", "ojekku", "ekonomi lokal"]
 coverImage: "/assets/blog/infrastruktur-kepercayaan-hero.png"
 telegramCaption: "Transaksi lokal bukan sekadar perjalanan dari titik A ke titik B. Ada kesepakatan antara manusia, dan ada kebutuhan untuk mencatat serta menuntaskannya dengan baik."
-telegramUrl: "https://t.me/ojekku_channel/40"
-telegramMessageIds: [40]
+telegramUrl: "https://t.me/ojekku_channel/49"
+telegramMessageIds: [49]
 ---
 
 Ojekku berawal dari pertanyaan sederhana: mengapa teknologi terus maju, tetapi transaksi sehari-hari masih sering bergantung pada ingatan, percakapan yang hilang, atau kepercayaan yang sulit dibuktikan ketika terjadi masalah?

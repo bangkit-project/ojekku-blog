@@ -3,14 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import {
   buildPostUrl,
-  buildPhotoCaption,
-  getTelegramCoverStatus,
-  buildTelegramChunks,
+  buildInstantViewPost,
   buildTelegramDeepLink,
   extractPostBody,
   findPostFile,
   listPostFiles,
-  markdownToTelegramHtml,
   parsePostFrontmatter,
   parseTelegramFields,
   sleep,
@@ -36,9 +33,10 @@ Environment (.env in repo root):
   TELEGRAM_BOT_TOKEN          Bot token from BotFather
   TELEGRAM_CHANNEL_ID         @ojekku_channel or numeric channel id (-100…)
   TELEGRAM_SITE_URL           Optional; default ${DEFAULT_SITE_URL}
+  TELEGRAM_INSTANT_VIEW_HASH  Optional; override Ojekku template hash
 
-Posts the cover with a short caption and blog link when a cover exists.
-Re-run edits the existing photo and updates Telegram fields in frontmatter.
+Posts a summary with a labeled Instant View link and a large link preview.
+Re-run edits the existing text post and updates Telegram fields in frontmatter.
 
 Examples:
   pnpm tg-sync
@@ -139,28 +137,17 @@ async function printDryRunDetails(
   locale: BlogLocale,
   channelId: string,
   siteUrl: string,
+  instantViewHash?: string,
 ): Promise<void> {
   const content = await readFile(postPath, "utf8");
   const frontmatter = parsePostFrontmatter(content);
   const telegramFields = parseTelegramFields(content);
   const postUrl = buildPostUrl(siteUrl, locale, slug);
-  const bodyHtml = markdownToTelegramHtml(extractPostBody(content));
-  const { chunks, truncated } = buildTelegramChunks(
-    frontmatter.title,
-    bodyHtml,
-    postUrl,
-  );
-
-  const cover = getTelegramCoverStatus(frontmatter.coverImage);
+  const fallback = extractPostBody(content).split(/\n\s*\n/).find((part) => !part.startsWith("#")) ?? "";
+  const post = buildInstantViewPost(frontmatter.title, frontmatter.telegramCaption || frontmatter.description || fallback, postUrl, instantViewHash);
   console.log(`=== ${slug} ===`);
-  if (cover.kind === "send-local" || cover.kind === "send-remote") {
-    const fallback = extractPostBody(content).split(/\n\s*\n/).find((part) => !part.startsWith("#")) ?? "";
-    console.log(`Cover: ${cover.kind === "send-local" ? cover.path : cover.url}`);
-    console.log(buildPhotoCaption(frontmatter.title, frontmatter.telegramCaption || frontmatter.description || fallback, postUrl));
-  } else {
-    console.log(`Text post${truncated ? " (truncated)" : ""}:`);
-    console.log(chunks[0]);
-  }
+  console.log(`Preview URL: ${post.previewUrl}`);
+  console.log(post.text);
   console.log();
 
   const previewId = telegramFields.telegramMessageIds.at(-1) ?? 0;
@@ -179,6 +166,7 @@ async function main(): Promise<void> {
   const siteUrl = process.env.TELEGRAM_SITE_URL?.trim() || DEFAULT_SITE_URL;
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+  const instantViewHash = process.env.TELEGRAM_INSTANT_VIEW_HASH?.trim() || undefined;
 
   const entries = options.slug
     ? [await findPostFile(CONTENT_DIR, options.slug, options.locale)]
@@ -201,6 +189,7 @@ async function main(): Promise<void> {
         options.locale,
         previewChannel,
         siteUrl,
+        instantViewHash,
       );
     }
     console.log(`Channel: ${previewChannel}`);
@@ -218,6 +207,7 @@ async function main(): Promise<void> {
       siteUrl,
       token,
       channelId,
+      instantViewHash,
       dryRun: false,
     });
 

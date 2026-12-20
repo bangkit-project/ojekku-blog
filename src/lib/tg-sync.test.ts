@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildPostUrl,
   buildPhotoCaption,
+  buildInstantViewPost,
   syncPostToTelegram,
   buildTelegramChunks,
   buildTelegramDeepLink,
@@ -458,14 +459,14 @@ describe("buildPhotoCaption", () => {
 });
 
 
-describe("photo post sync", () => {
-  it("edits the existing photo and preserves the message ID", async () => {
+describe("Instant View text post sync", () => {
+  it("edits an existing text post with a labeled link and large preview", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ojekku-tg-"));
     const postPath = join(dir, "post.md");
     await writeFile(postPath, `---
 title: "Test"
 publishDate: "2026-12-20"
-coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.svg"
+coverImage: "/assets/blog/cover.png"
 telegramCaption: "Summary"
 telegramMessageIds: [42]
 ---
@@ -478,12 +479,41 @@ Body`);
       expect(result.action).toBe("updated");
       expect(result.telegramUrl).toBe("https://t.me/channel/42");
       expect(fetchMock).toHaveBeenCalledOnce();
-      expect(String(fetchMock.mock.calls[0][0])).toContain("/editMessageMedia");
-      const form = fetchMock.mock.calls[0][1].body as FormData;
-      expect(JSON.parse(String(form.get("media"))).caption).toContain("Summary");
+      expect(String(fetchMock.mock.calls[0][0])).toContain("/editMessageText");
+      const form = fetchMock.mock.calls[0][1].body as URLSearchParams;
+      expect(form.get("text")).toContain(">Baca selengkapnya</a>");
+      expect(form.get("text")).toContain("Summary");
+      expect(JSON.parse(form.get("link_preview_options")!)).toEqual({ is_disabled: false, url: "https://t.me/iv?url=https%3A%2F%2Fexample.com%2Fid%2Fblog%2Ftest%2F&rhash=f79dea162ee169", prefer_large_media: true });
     } finally {
       vi.unstubAllGlobals();
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("does not create a duplicate if an existing post cannot be edited", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ojekku-tg-"));
+    const postPath = join(dir, "post.md");
+    await writeFile(postPath, `---
+title: "Test"
+publishDate: "2026-12-20"
+telegramMessageIds: [42]
+---
+
+Body`);
+    const fetchMock = vi.fn().mockResolvedValue({ json: async () => ({ ok: false, description: "message can't be edited" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await expect(syncPostToTelegram({ postPath, slug: "test", locale: "id", siteUrl: "https://example.com", token: "test", channelId: "@channel", dryRun: false })).rejects.toThrow("message can't be edited");
+      expect(fetchMock).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps a complete link within Telegram's limit", () => {
+    const post = buildInstantViewPost("A & B", "&".repeat(5000), "https://example.com/post");
+    expect(post.text.length).toBeLessThanOrEqual(4096);
+    expect(post.text).toContain(">Baca selengkapnya</a>");
   });
 });

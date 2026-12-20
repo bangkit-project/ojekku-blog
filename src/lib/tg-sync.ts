@@ -102,6 +102,21 @@ export function buildPhotoCaption(title: string, summary = "", postUrl = ""): st
   return `${heading}${short ? `\n\n${escapeHtml(short)}` : ""}${link}`;
 }
 
+export const DEFAULT_INSTANT_VIEW_HASH = "f79dea162ee169";
+
+export function buildInstantViewPost(title: string, summary: string, postUrl: string, hash = DEFAULT_INSTANT_VIEW_HASH): { text: string; previewUrl: string } {
+  const previewUrl = `https://t.me/iv?url=${encodeURIComponent(postUrl.replace(/\/?$/, "/"))}&rhash=${encodeURIComponent(hash)}`;
+  const heading = `<b>${escapeHtml(title)}</b>`;
+  const link = `<a href="${escapeHtml(previewUrl)}">Baca selengkapnya</a>`;
+  const budget = TELEGRAM_MAX_MESSAGE_LENGTH - heading.length - link.length - 4;
+  if (budget < 0) throw new Error("Title and Instant View link exceed Telegram's message limit.");
+  let excerpt = summary.trim();
+  const originalLength = excerpt.length;
+  while (excerpt && escapeHtml(excerpt).length > budget) excerpt = excerpt.slice(0, -1);
+  if (excerpt.length < originalLength && excerpt.length > 0) excerpt = excerpt.slice(0, -1) + "…";
+  return { text: `${heading}${excerpt ? `\n\n${escapeHtml(excerpt)}` : ""}\n\n${link}`, previewUrl };
+}
+
 export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -605,12 +620,13 @@ export async function sendTelegramMessage(
   token: string,
   channelId: string,
   text: string,
+  previewUrl?: string,
 ): Promise<TelegramSendResult> {
   const result = await callTelegramApi(token, "sendMessage", {
     chat_id: channelId,
     text,
     parse_mode: "HTML",
-    disable_web_page_preview: "false",
+    link_preview_options: JSON.stringify({ is_disabled: false, ...(previewUrl ? { url: previewUrl, prefer_large_media: true } : {}) }),
   });
 
   return {
@@ -625,13 +641,14 @@ export async function editTelegramMessage(
   channelId: string,
   messageId: number,
   text: string,
+  previewUrl?: string,
 ): Promise<TelegramSendResult> {
   const result = await callTelegramApi(token, "editMessageText", {
     chat_id: channelId,
     message_id: String(messageId),
     text,
     parse_mode: "HTML",
-    disable_web_page_preview: "false",
+    link_preview_options: JSON.stringify({ is_disabled: false, ...(previewUrl ? { url: previewUrl, prefer_large_media: true } : {}) }),
   });
 
   return {
@@ -836,6 +853,7 @@ export async function syncPostToTelegram(options: {
   siteUrl: string;
   token?: string;
   channelId?: string;
+  instantViewHash?: string;
   dryRun: boolean;
 }): Promise<SyncPostResult> {
   const content = await readFile(options.postPath, "utf8");
@@ -850,69 +868,29 @@ export async function syncPostToTelegram(options: {
 
   const postUrl = buildPostUrl(options.siteUrl, options.locale, options.slug);
   const bodyMarkdown = extractPostBody(content);
-  const bodyHtml = markdownToTelegramHtml(bodyMarkdown);
-  const { chunks, truncated } = buildTelegramChunks(
-    frontmatter.title,
-    bodyHtml,
-    postUrl,
-  );
+  const fallback = bodyMarkdown.split(/\n\s*\n/).find((part) => !part.startsWith("#")) ?? "";
+  const { text, previewUrl } = buildInstantViewPost(frontmatter.title, frontmatter.telegramCaption || frontmatter.description || fallback, postUrl, options.instantViewHash);
   const channelId = options.channelId?.trim() ?? "@ojekku_channel";
+  const previousMessageIds = telegramFields.telegramMessageIds;
+  const existingId = previousMessageIds.at(-1);
 
   if (options.dryRun) {
-    const previewId = telegramFields.telegramMessageIds.at(-1) ?? 0;
-    return {
-      telegramUrl:
-        previewId > 0 ? buildTelegramDeepLink(channelId, previewId) : "",
-      action: "dry-run",
-      chunkCount: chunks.length,
-      coverStatus: { kind: "none" },
-      truncated,
-    };
-  }
-
-  if (truncated && !frontmatter.coverImage) {
-    console.warn(
-      `Telegram post truncated for "${options.slug}" (${options.locale}): body exceeds ${TELEGRAM_MAX_MESSAGE_LENGTH} characters.`,
-    );
+    return { telegramUrl: existingId ? buildTelegramDeepLink(channelId, existingId) : "", action: "dry-run", chunkCount: 1, coverStatus: { kind: "none" }, truncated: false };
   }
 
   const token = options.token?.trim();
-  if (!token) {
-    throw new Error("TELEGRAM_BOT_TOKEN is not set. Add it to .env.");
-  }
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not set. Add it to .env.");
+  if (!options.channelId?.trim()) throw new Error("TELEGRAM_CHANNEL_ID is not set.");
 
-  if (!options.channelId?.trim()) {
-    throw new Error(
-      "TELEGRAM_CHANNEL_ID is not set. Use @ojekku_channel or a numeric id.",
-    );
+  const result = existingId
+    ? await editTelegramMessage(token, channelId, existingId, text, previewUrl)
+    : await sendTelegramMessage(token, channelId, text, previewUrl);
+  if (!result.ok && !(existingId && isUnchangedTelegramMessageError(result.description))) {
+    throw new Error(result.description ?? "Telegram text sync failed; no replacement was posted.");
   }
-
-  const previousMessageIds = telegramFields.telegramMessageIds;
-  const coverStatus = getTelegramCoverStatus(frontmatter.coverImage);
-  let messageIds: number[];
-  if (coverStatus.kind === "send-local" || coverStatus.kind === "send-remote") {
-    const fallback = bodyMarkdown.split(/\n\s*\n/).find((part) => !part.startsWith("#")) ?? "";
-    const caption = buildPhotoCaption(frontmatter.title, frontmatter.telegramCaption || frontmatter.description || fallback, postUrl);
-    const existingId = previousMessageIds.at(-1);
-    const result = existingId
-      ? coverStatus.kind === "send-local"
-        ? await editTelegramPhotoFile(token, channelId, existingId, coverStatus.path, caption)
-        : await editTelegramPhoto(token, channelId, existingId, coverStatus.url, caption)
-      : coverStatus.kind === "send-local"
-        ? await sendTelegramPhotoFile(token, channelId, coverStatus.path, caption)
-        : await sendTelegramPhoto(token, channelId, coverStatus.url, caption);
-    if (!result.ok && !(existingId && isUnchangedTelegramMessageError(result.description))) {
-      throw new Error(result.description ?? "Telegram photo sync failed; no replacement was posted.");
-    }
-    const id = result.messageId ?? existingId;
-    if (!id) throw new Error("Telegram did not return a message ID.");
-    messageIds = [id];
-  } else {
-    messageIds = await syncTelegramPost(token, options.channelId.trim(), {
-      textChunks: chunks,
-      existingMessageIds: previousMessageIds,
-    });
-  }
+  const messageId = result.messageId ?? existingId;
+  if (!messageId) throw new Error("Telegram did not return a message ID.");
+  const messageIds = [messageId];
 
   const telegramUrl = buildTelegramDeepLink(options.channelId.trim(), messageIds[0]);
   const updatedContent = upsertFrontmatterFields(content, {
@@ -929,9 +907,9 @@ export async function syncPostToTelegram(options: {
     telegramUrl,
     action:
       previousMessageIds.length > 0 && messageUnchanged ? "updated" : "posted",
-    chunkCount: chunks.length,
-    coverStatus,
-    truncated: coverStatus.kind === "none" ? truncated : false,
+    chunkCount: 1,
+    coverStatus: { kind: "none" },
+    truncated: false,
   };
 }
 
