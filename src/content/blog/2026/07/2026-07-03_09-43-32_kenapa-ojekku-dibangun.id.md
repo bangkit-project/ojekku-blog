@@ -13,8 +13,8 @@ coverImage: "/assets/blog/kenapa-ojekku-dibangun-cover.png"
 # telegramUrl: ""          # set by pnpm tg-sync
 # telegramMessageIds: []   # set by pnpm tg-sync
 telegramCaption: "Kenapa membangun Ojekku ketika sudah ada banyak aplikasi transportasi? Kami ingin mencari cara yang berbeda: platform yang juga memperhatikan posisi dan pengalaman pengemudi."
-telegramUrl: "https://t.me/ojekku_channel/38"
-telegramMessageIds: [38]
+telegramUrl: "https://t.me/ojekku_channel/47"
+telegramMessageIds: [47]
 ---
 ## Aplikasi ojol lagi?
 

@@ -2,9 +2,10 @@
 
 # Draft for https://blog.ojekku.com/id/blog/ojekku-soft-launch
 # Test in Telegram's Instant View editor before using for other posts.
-title: //article[@data-pagefind-body]//h1
-cover: //article[@data-pagefind-body]//div[contains(concat(' ', normalize-space(@class), ' '), ' article-cover ')]//img
-body: //article[@data-pagefind-body]
+title: //article[contains(concat(' ', normalize-space(@class), ' '), ' content ')]//h1
+cover: //article[contains(concat(' ', normalize-space(@class), ' '), ' content ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' article-cover ')]//img
+image_url!: $cover/@src
+body: //article[contains(concat(' ', normalize-space(@class), ' '), ' content ')]
 
 @remove: $body/header
 @remove: $body/*[contains(concat(' ', normalize-space(@class), ' '), ' post-article-meta ')]

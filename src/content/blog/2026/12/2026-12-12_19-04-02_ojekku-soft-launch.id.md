@@ -8,8 +8,8 @@ draft: false
 authorId: "andri.ys.st@gmail.com"
 tags: ["ojekku", "soft launch", "cerita pendiri"]
 telegramCaption: "Ojekku telah memasuki tahap soft launch. Ini adalah awal untuk belajar dari penggunaan nyata, mendengarkan masukan, dan memperbaiki layanan bersama pengguna."
-telegramUrl: "https://t.me/ojekku_channel/41"
-telegramMessageIds: [41]
+telegramUrl: "https://t.me/ojekku_channel/50"
+telegramMessageIds: [50]
 ---
 
 Hari ini Ojekku resmi memasuki tahap soft launch.
