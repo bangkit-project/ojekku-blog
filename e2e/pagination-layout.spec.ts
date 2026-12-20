@@ -51,3 +51,21 @@ test.describe("Pagination layout", () => {
       expect(Math.abs(n.top - c.top)).toBeLessThan(20);
   });
 });
+
+test.describe("Article navigation chronology", () => {
+  test("older is left and newer is right, including at the ends", async ({ page }) => {
+    await page.goto("/id/blog/ojekku-soft-launch/");
+    await expect(page.getByTestId("pagination-prev").locator("a")).toHaveAttribute("href", "/id/blog/infrastruktur-kepercayaan");
+    await expect(page.getByTestId("pagination-next").locator("a")).toHaveAttribute("href", "/id/blog/ayam-dan-telur");
+    await expect(page.locator(".post-nav-titles span").first()).toContainText("Kepercayaan");
+    await expect(page.locator(".post-nav-titles span").last()).toContainText("Ayam dan Telur");
+
+    await page.goto("/id/blog/ayam-dan-telur/");
+    await expect(page.getByTestId("pagination-prev").locator("a")).toHaveAttribute("href", "/id/blog/ojekku-soft-launch");
+    await expect(page.getByTestId("pagination-next").locator("a")).toHaveCount(0);
+
+    await page.goto("/id/blog/kenapa-ojekku-dibangun/");
+    await expect(page.getByTestId("pagination-prev").locator("a")).toHaveCount(0);
+    await expect(page.getByTestId("pagination-next").locator("a")).toHaveAttribute("href", "/id/blog/koperasi-dan-bisnis-sosial");
+  });
+});
